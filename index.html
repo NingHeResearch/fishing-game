@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>文字钓鱼游戏 - 背包系统</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 500px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .location { 
+            font-size: 28px; 
+            margin: 10px 0; 
+            color: #2c3e50;
+            text-align: center;
+            font-weight: bold;
+        }
+        .action { 
+            background: linear-gradient(45deg, #3498db, #2ecc71);
+            color: white; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 10px;
+            text-align: center;
+            font-size: 18px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button { 
+            padding: 12px 20px; 
+            margin: 8px; 
+            font-size: 16px; 
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .fish-btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+        .sell-btn {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+        .inventory-btn {
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            color: white;
+        }
+        .stats { 
+            display: flex; 
+            justify-content: space-between; 
+            margin: 25px 0; 
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+        .log-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            color: #555;
+        }
+        
+        /* 背包窗口样式 */
+        .inventory-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        .inventory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .close-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        .category-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        .tab.active {
+            border-bottom: 3px solid #3498db;
+            color: #3498db;
+            font-weight: bold;
+        }
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .item-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .item-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+        .item-card.rare { border-color: #3498db; }
+        .item-card.epic { border-color: #9b59b6; }
+        .item-card.legendary { 
+            border-color: #f1c40f;
+            background: linear-gradient(45deg, #fff9e6, #fff);
+        }
+        .item-name {
+            font-weight: bold;
+            margin: 8px 0 5px;
+        }
+        .item-value {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .rarity-tag {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        .rarity-normal { background: #95a5a6; color: white; }
+        .rarity-rare { background: #3498db; color: white; }
+        .rarity-epic { background: #9b59b6; color: white; }
+        .rarity-legendary { background: #f1c40f; color: #333; }
+        
+        .item-detail {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .empty-inventory {
+            text-align: center;
+            padding: 40px 20px;
+            color: #95a5a6;
+        }
+        
+        /* 稀有度颜色 */
+        .normal { color: #7f8c8d; }
+        .rare { color: #3498db; }
+        .epic { color: #9b59b6; }
+        .legendary { color: #f1c40f; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="location" id="location">🌊 新手池塘</div>
+        <div class="action" id="action">点击抛竿开始钓鱼</div>
+        
+        <div style="text-align: center;">
+            <button class="fish-btn" onclick="startFishing()">🎣 抛竿钓鱼</button>
+            <button class="sell-btn" onclick="sellAllFish()">💰 卖出所有鱼</button>
+            <button class="inventory-btn" onclick="openInventory()">🎒 查看背包</button>
+        </div>
+        
+        <div class="stats">
+            <div>💰 金币: <span id="money">100</span></div>
+            <div>🎯 等级: <span id="level">1</span></div>
+            <div>📦 背包: <span id="inventory">0/20</span></div>
+        </div>
+        
+        <div class="log-container">
+            <h4>📝 钓鱼日志</h4>
+            <div id="log"></div>
+        </div>
+    </div>
+    
+    <!-- 背包模态框 -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeInventory()"></div>
+    <div class="inventory-modal" id="inventoryModal">
+        <div class="inventory-header">
+            <h2 style="margin: 0;">🎒 我的背包</h2>
+            <button class="close-btn" onclick="closeInventory()">关闭</button>
+        </div>
+        
+        <div class="category-tabs">
+            <div class="tab active" onclick="switchTab('all')">全部鱼获</div>
+            <div class="tab" onclick="switchTab('normal')">普通</div>
+            <div class="tab" onclick="switchTab('rare')">稀有</div>
+            <div class="tab" onclick="switchTab('epic')">史诗</div>
+            <div class="tab" onclick="switchTab('legendary')">传说</div>
+        </div>
+        
+        <div id="inventoryGrid" class="inventory-grid">
+            <!-- 背包物品动态生成 -->
+        </div>
+        
+        <div id="emptyInventory" class="empty-inventory" style="display: none;">
+            <div style="font-size: 48px;">🎣</div>
+            <h3>背包空空如也</h3>
+            <p>快去钓些鱼来填满背包吧！</p>
+        </div>
+        
+        <div id="itemDetail" class="item-detail">
+            <div class="detail-header">
+                <h3 id="detailName" style="margin: 0;"></h3>
+                <div>
+                    <span id="detailValue" style="font-weight: bold; color: #27ae60;"></span>
+                    <span id="detailRarity" class="rarity-tag"></span>
+                </div>
+            </div>
+            <p id="detailDescription"></p>
+            <div class="action-buttons">
+                <button class="sell-btn" onclick="sellSelectedFish()">出售</button>
+                <button onclick="closeDetail()">取消</button>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+            <div style="display: flex; justify-content: space-between;">
+                <div>
+                    <strong>总计:</strong> 
+                    <span id="totalCount">0</span> 条鱼
+                </div>
+                <div>
+                    <strong>总价值:</strong> 
+                    <span id="totalValue" style="color: #27ae60; font-weight: bold;">0</span> 金币
+                </div>
+            </div>
+            <button class="sell-btn" onclick="sellAllFish()" style="width: 100%; margin-top: 15px;">
+                💰 一键出售所有鱼
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏数据
+        let player = {
+            money: 100,
+            level: 1,
+            exp: 0,
+            inventory: [],
+            maxInventory: 20,
+            selectedItem: null
+        };
+
+        // 鱼类数据库
+        const fishDatabase = [
+            { 
+                name: "小鲤鱼", 
+                value: 10, 
+                rarity: "普通", 
+                description: "常见的小型鱼类，新手练习的好对象",
+                emoji: "🐟"
+            },
+            { 
+                name: "草鱼", 
+                value: 15, 
+                rarity: "普通", 
+                description: "喜欢水草的温和鱼类",
+                emoji: "🐡"
+            },
+            { 
+                name: "鲫鱼", 
+                value: 20, 
+                rarity: "普通", 
+                description: "肉质鲜美的家常鱼",
+                emoji: "🐠"
+            },
+            { 
+                name: "彩虹鳟", 
+                value: 50, 
+                rarity: "稀有", 
+                description: "身上有着彩虹般的条纹，溪流中的宝石",
+                emoji: "🌈🐟"
+            },
+            { 
+                name: "黄金锦鲤", 
+                value: 80, 
+                rarity: "稀有", 
+                description: "象征好运的珍贵鱼类",
+                emoji: "🐠✨"
+            },
+            { 
+                name: "帝王鲑", 
+                value: 150, 
+                rarity: "史诗", 
+                description: "淡水鱼中的王者，力量巨大",
+                emoji: "👑🐟"
+            },
+            { 
+                name: "黄金龙", 
+                value: 500, 
+                rarity: "传说", 
+                description: "传说中的神鱼，据说看到它的人会获得好运",
+                emoji: "🐉✨"
+            }
+        ];
+
+        // 钓鱼功能
+        function startFishing() {
+            if (player.inventory.length >= player.maxInventory) {
+                addLog("背包已满！先清理一些鱼吧。");
+                return;
+            }
+
+            addLog("🎣 抛竿中...");
+            
+            setTimeout(() => {
+                // 根据概率决定钓到什么鱼
+                const roll = Math.random();
+                let fish;
+                
+                if (roll < 0.01) { // 1% 传说
+                    fish = {...fishDatabase[6]};
+                } else if (roll < 0.05) { // 4% 史诗
+                    fish = {...fishDatabase[5]};
+                } else if (roll < 0.2) { // 15% 稀有
+                    const rareFish = [fishDatabase[3], fishDatabase[4]];
+                    fish = {...rareFish[Math.floor(Math.random() * rareFish.length)]};
+                } else { // 80% 普通
+                    const commonFish = [fishDatabase[0], fishDatabase[1], fishDatabase[2]];
+                    fish = {...commonFish[Math.floor(Math.random() * commonFish.length)]};
+                }
+                
+                // 添加唯一ID和时间戳
+                fish.id = Date.now() + Math.random();
+                fish.caughtTime = new Date().toLocaleTimeString();
+                
+                player.inventory.push(fish);
+                updateUI();
+                
+                const rarityColor = getRarityColor(fish.rarity);
+                addLog(`钓到了<span class="${rarityColor}">${fish.rarity}</span> ${fish.emoji} ${fish.name}！价值${fish.value}金币`);
+            }, 1000);
+        }
+
+        // 打开背包
+        function openInventory() {
+            document.getElementById('inventoryModal').style.display = 'block';
+            document.getElementById('modalOverlay').style.display = 'block';
+            renderInventory('all');
+        }
+
+        // 关闭背包
+        function closeInventory() {
+            document.getElementById('inventoryModal').style.display = 'none';
+            document.getElementById('modalOverlay').style.display = 'none';
+            player.selectedItem = null;
+            document.getElementById('itemDetail').style.display = 'none';
+        }
+
+        // 切换标签页
+        function switchTab(category) {
+            // 更新标签页状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 渲染对应分类的物品
+            renderInventory(category);
+        }
+
+        // 渲染背包内容
+        function renderInventory(category) {
+            const grid = document.getElementById('inventoryGrid');
+            const emptyMsg = document.getElementById('emptyInventory');
+            
+            // 过滤物品
+            let filteredItems = player.inventory;
+            if (category !== 'all') {
+                filteredItems = player.inventory.filter(item => {
+                    const rarityMap = {
+                        'normal': '普通',
+                        'rare': '稀有', 
+                        'epic': '史诗',
+                        'legendary': '传说'
+                    };
+                    return item.rarity === rarityMap[category];
+                });
+            }
+            
+            // 统计信息
+            const totalCount = filteredItems.length;
+            const totalValue = filteredItems.reduce((sum, item) => sum + item.value, 0);
+            
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('totalValue').textContent = totalValue;
+            
+            // 清空网格
+            grid.innerHTML = '';
+            
+            if (filteredItems.length === 0) {
+                emptyMsg.style.display = 'block';
+                grid.style.display = 'none';
+                return;
+            }
+            
+            emptyMsg.style.display = 'none';
+            grid.style.display = 'grid';
+            
+            // 渲染物品卡片
+            filteredItems.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `item-card ${item.rarity.toLowerCase()}`;
+                card.onclick = () => showItemDetail(item.id);
+                
+                const rarityClass = `rarity-${getRarityClass(item.rarity)}`;
+                
+                card.innerHTML = `
+                    <div style="font-size: 32px;">${item.emoji}</div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-value">${item.value}金币</div>
+                    <div class="rarity-tag ${rarityClass}">${item.rarity}</div>
+                    <div style="font-size: 12px; color: #95a5a6; margin-top: 5px;">
+                        捕获时间: ${item.caughtTime}
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // 显示物品详情
+        function showItemDetail(itemId) {
+            const item = player.inventory.find(fish => fish.id === itemId);
+            if (!item) return;
+            
+            player.selectedItem = item;
+            
+            const detail = document.getElementById('itemDetail');
+            const rarityClass = `rarity-${getRarityClass(item.rarity)}`;
+            
+            document.getElementById('detailName').innerHTML = `
+                ${item.emoji} ${item.name}
+            `;
+            document.getElementById('detailValue').textContent = `${item.value}金币`;
+            document.getElementById('detailRarity').textContent = item.rarity;
+            document.getElementById('detailRarity').className = `rarity-tag ${rarityClass}`;
+            document.getElementById('detailDescription').textContent = item.description;
+            
+            detail.style.display = 'block';
+        }
+
+        // 关闭详情
+        function closeDetail() {
+            document.getElementById('itemDetail').style.display = 'none';
+            player.selectedItem = null;
+        }
+
+        // 出售选中的鱼
+        function sellSelectedFish() {
+            if (!player.selectedItem) return;
+            
+            const itemIndex = player.inventory.findIndex(fish => fish.id === player.selectedItem.id);
+            if (itemIndex > -1) {
+                const soldValue = player.inventory[itemIndex].value;
+                player.money += soldValue;
+                player.inventory.splice(itemIndex, 1);
+                
+                addLog(`出售了${player.selectedItem.name}，获得${soldValue}金币`);
+                updateUI();
+                renderInventory('all');
+                closeDetail();
+            }
+        }
+
+        // 出售所有鱼
+        function sellAllFish() {
+            if (player.inventory.length === 0) {
+                addLog("背包里没有鱼可卖");
+                return;
+            }
+            
+            let total = 0;
+            let fishCount = player.inventory.length;
+            player.inventory.forEach(fish => {
+                total += fish.value;
+            });
+            
+            player.money += total;
+            player.inventory = [];
+            
+            addLog(`卖出了${fishCount}条鱼，获得${total}金币！`);
+            updateUI();
+            
+            // 如果背包是打开的，更新显示
+            if (document.getElementById('inventoryModal').style.display === 'block') {
+                renderInventory('all');
+                document.getElementById('itemDetail').style.display = 'none';
+            }
+        }
+
+        // 辅助函数
+        function addLog(message) {
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `> ${message}`;
+            log.prepend(entry);
+            
+            if (log.children.length > 8) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('money').textContent = player.money;
+            document.getElementById('inventory').textContent = 
+                `${player.inventory.length}/${player.maxInventory}`;
+        }
+
+        function getRarityColor(rarity) {
+            const colors = {
+                '普通': 'normal',
+                '稀有': 'rare',
+                '史诗': 'epic',
+                '传说': 'legendary'
+            };
+            return colors[rarity] || 'normal';
+        }
+
+        function getRarityClass(rarity) {
+            const classes = {
+                '普通': 'normal',
+                '稀有': 'rare',
+                '史诗': 'epic',
+                '传说': 'legendary'
+            };
+            return classes[rarity] || 'normal';
+        }
+
+        // 初始化
+        updateUI();
+        
+        // 添加一些示例鱼到背包（测试用）
+        function addSampleFish() {
+            for (let i = 0; i < 3; i++) {
+                const fish = {...fishDatabase[i]};
+                fish.id = Date.now() + Math.random();
+                fish.caughtTime = new Date().toLocaleTimeString();
+                player.inventory.push(fish);
+            }
+            updateUI();
+        }
+        
+        // 取消注释下一行来添加示例鱼
+        // addSampleFish();
+    </script>
+</body>
+</html>
